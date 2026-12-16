@@ -19,7 +19,8 @@ if(WIN32)
 	find_library(DirectX_DXGUID_LIBRARY NAMES dxguid HINTS $ENV{DXSDK_DIR} PATH_SUFFIXES ${DirectX_LIBPATH_SUFFIX})
 	#find_library(DirectX_DXERR_LIBRARY NAMES dxerr HINTS $ENV{DXSDK_DIR} PATH_SUFFIXES ${DirectX_LIBPATH_SUFFIX})
 	find_library(DirectX_XINPUT_LIBRARY NAMES Xinput HINTS $ENV{DXSDK_DIR} PATH_SUFFIXES ${DirectX_LIBPATH_SUFFIX})
-	find_library(DirectX_X3DAUDIO_LIBRARY NAMES x3daudio HINTS $ENV{DXSDK_DIR} PATH_SUFFIXES ${DirectX_LIBPATH_SUFFIX})
+	# Legacy DXSDK (June 2010) ships x3daudio.lib; in the Windows 8+ SDK X3DAudio is part of xaudio2.lib
+	find_library(DirectX_X3DAUDIO_LIBRARY NAMES x3daudio xaudio2 HINTS $ENV{DXSDK_DIR} PATH_SUFFIXES ${DirectX_LIBPATH_SUFFIX})
 	
 	set(DirectX_LIBRARIES
 		${DirectX_DINPUT8_LIBRARY}

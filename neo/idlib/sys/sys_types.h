@@ -122,7 +122,9 @@ struct idNullPtr
 //#endif
 
 // C99 Standard
-#ifndef nullptr
+// Only emulate nullptr on pre-C++11 compilers: modern MSVC/GCC/Clang have the keyword, and
+// the macro breaks system headers (e.g. ATL's CComBSTR operator != with recent MSVC).
+#if !defined(nullptr) && !( defined(_MSC_VER) && _MSC_VER >= 1600 ) && !( defined(__cplusplus) && __cplusplus >= 201103L )
 #define nullptr	idNullPtr()
 #endif
 

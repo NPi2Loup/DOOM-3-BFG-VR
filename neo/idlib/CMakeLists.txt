@@ -84,22 +84,17 @@ list(REMOVE_ITEM ID_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/geometry/Ren
 list(REMOVE_ITEM ID_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/SoftwareCache.cpp)
 
 if(MSVC)
-    list(REMOVE_ITEM ID_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/precompiled.cpp)
-
-    #set_target_properties(idlib PROPERTIES COMPILE_FLAGS "/Yuprecompiled.h")
-    set_source_files_properties(precompiled.cpp
-        PROPERTIES
-        COMPILE_FLAGS "/Ycprecompiled.h"
-        OBJECT_OUTPUTS "precompiled.pch"
-        )
-        set_source_files_properties(
-            ${ID_PRECOMPILED_SOURCES}
-            PROPERTIES
-            COMPILE_FLAGS "/Yuprecompiled.h"
-            OBJECT_DEPENDS "precompiled.pch"
-            )
-
+    # Generator-independent precompiled header (works with Ninja and Visual Studio)
     add_library(idlib ${ID_SOURCES_ALL} ${ID_INCLUDES_ALL})
+    target_precompile_headers(idlib PRIVATE precompiled.h)
+    # sources in subfolders do #include "precompiled.h" (idlib root)
+    target_include_directories(idlib PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    set_source_files_properties(
+        precompiled.cpp
+        geometry/RenderMatrix.cpp
+        SoftwareCache.cpp
+        PROPERTIES SKIP_PRECOMPILE_HEADERS ON
+        )
 else()
 	foreach( src_file ${ID_PRECOMPILED_SOURCES} )
 		#message(STATUS "-include precompiled.h for ${src_file}")

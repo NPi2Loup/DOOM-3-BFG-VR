@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 2.8)
+cmake_minimum_required(VERSION 3.16...4.4)
 set(CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)
 
 project(Doom3BFGVR)
@@ -1291,7 +1291,14 @@ if(MSVC)
 	if(OVR)
 		add_definitions(-DUSE_OVR)
 		
-		if(CMAKE_GENERATOR STREQUAL "Visual Studio 15 2017 Win64" OR CMAKE_GENERATOR STREQUAL "Visual Studio 15 2017"
+		# MSVC 2017+ (toolsets v141..v145 share the same ABI): use the VS2017 static lib,
+		# whatever the generator (Ninja, Visual Studio 17 2022, Visual Studio 18 2026...)
+		if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND MSVC_VERSION GREATER_EQUAL 1910)
+			set(LibOVR_LIBRARIES
+				${CMAKE_CURRENT_SOURCE_DIR}/libs/LibOVR/Lib/Windows/x64/Release/VS2017/LibOVR.lib
+				ws2_32.lib)
+
+		elseif(CMAKE_GENERATOR STREQUAL "Visual Studio 15 2017 Win64" OR CMAKE_GENERATOR STREQUAL "Visual Studio 15 2017"
 			OR CMAKE_GENERATOR STREQUAL "Visual Studio 14 2015 Win64" OR CMAKE_GENERATOR STREQUAL "Visual Studio 14 2015")
 			link_directories(
 					${CMAKE_CURRENT_SOURCE_DIR}/libs/LibOVR/Lib/Windows/x64/Release/VS2015
@@ -1433,26 +1440,17 @@ if(MSVC)
 	list(REMOVE_ITEM DOOM3_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/renderer/jobs/staticshadowvolume/StaticShadowVolume.cpp)
 	list(REMOVE_ITEM DOOM3_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/renderer/jobs/ShadowShared.cpp)
 	list(REMOVE_ITEM DOOM3_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/renderer/RenderLog.cpp)
-        list(REMOVE_ITEM DOOM3_PRECOMPILED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/framework/precompiled.cpp)
-
-	
-        set_source_files_properties(
-            ${DOOM3_PRECOMPILED_SOURCES}
-            PROPERTIES
-            COMPILE_FLAGS "/Yuprecompiled.h"
-            OBJECT_DEPENDS "precompiled.pch"
-
-            )
-	
-	set_source_files_properties(framework/precompiled.cpp
-        PROPERTIES
-        COMPILE_FLAGS "/Ycprecompiled.h"
-        OBJECT_OUTPUTS "precompiled.pch"
-        )
-	
 	list(APPEND DOOM3_SOURCES ${WIN32_RESOURCES})
-	
+
 	add_executable(Doom3BFGVR WIN32 ${DOOM3_INCLUDES} ${DOOM3_SOURCES})
+
+	# Generator-independent precompiled header (works with Ninja and Visual Studio):
+	# every source uses idlib/precompiled.h except third-party libs and the files below.
+	target_precompile_headers(Doom3BFGVR PRIVATE idlib/precompiled.h)
+	set(DOOM3_NO_PCH_SOURCES ${DOOM3_SOURCES})
+	list(REMOVE_ITEM DOOM3_NO_PCH_SOURCES ${DOOM3_PRECOMPILED_SOURCES})
+	list(APPEND DOOM3_NO_PCH_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/framework/precompiled.cpp)
+	set_source_files_properties(${DOOM3_NO_PCH_SOURCES} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 		
 	#add_custom_command(TARGET Doom3BFGVR
     #               PRE_BUILD
