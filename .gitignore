@@ -1,6 +1,7 @@
 build*
 eclipse*
 neo/ipch
+Doom3Quest-master/
 
 Doom3BFG.exe
 base/_common.crc
@@ -43,3 +44,21 @@ msvc*
 Doom3BFGVR_Alpha020.exe
 Doom3BFGVR_Fully_Possessed_Alpha020.exe
 PrivateStuff/
+
+# Local AI-assistant docs (tool-agnostic, untracked)
+AGENTS.md
+.ai/
+# tool-specific agent files, if ever created
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+GEMINI.md
+.cursor/
+.cursorrules
+.github/copilot-instructions.md
+
+# Installer build cache and output
+installer/cache/
+installer/out/
+# the root build* rule would hide the installer build script
+!installer/build-installer.sh
