@@ -357,11 +357,22 @@ void idSoundHardware_XAudio2::Init()
 	int preferredDevice = s_device.GetInteger();
 	if( !vAudioDevices.empty() )
 	{
+		// s_device = -1 (default) or out of range: let XAudio2 use the Windows default output
+		// device (NULL id). That's the device VR runtimes (SteamVR, Virtual Desktop, Link)
+		// switch to, so the sound follows the headset. Previously device #0 was always used.
+		const bool useExplicitDevice = preferredDevice >= 0 && preferredDevice < ( int )vAudioDevices.size();
+		const wchar_t* deviceId = useExplicitDevice ? vAudioDevices.at( preferredDevice ).id.c_str() : NULL;
+
+		for( size_t d = 0; d < vAudioDevices.size(); d++ )
+		{
+			idLib::Printf( "%3d: %ls\n", ( int )d, vAudioDevices.at( d ).name.c_str() );
+		}
+
 		if( SUCCEEDED( pXAudio2->CreateMasteringVoice( &pMasterVoice,
 					   XAUDIO2_DEFAULT_CHANNELS,
 					   outputSampleRate,
 					   0,
-					   vAudioDevices.at( 0 ).id.c_str(),
+					   deviceId,
 					   NULL,
 					   AudioCategory_GameEffects ) ) )
 		{
@@ -375,7 +386,14 @@ void idSoundHardware_XAudio2::Init()
 			pMasterVoice->GetChannelMask( &win8_channelMask );
 			
 			channelMask = ( unsigned int )win8_channelMask;
-			idLib::Printf( "Using device %s\n", vAudioDevices.at( 0 ).name );
+			if( useExplicitDevice )
+			{
+				idLib::Printf( "Using device %d: %ls\n", preferredDevice, vAudioDevices.at( preferredDevice ).name.c_str() );
+			}
+			else
+			{
+				idLib::Printf( "Using Windows default audio device (s_device -1)\n" );
+			}
 		}
 		else
 		{
