@@ -13476,8 +13476,12 @@ void idPlayer::Think()
 			}
 			else
 			{
-				//headRenderEnt->suppressSurfaceInViewID = entityNumber + 1;
-				headRenderEnt->allowSurfaceInViewID = 0; // show the head.
+				// Full body: hide the head in the player's own view only (viewID = entityNumber + 1).
+				// It stays visible in mirrors/cameras (viewID 0) and keeps casting its shadow.
+				// Showing it made its inner faces visible when the body animation leans the torso
+				// forward under the HMD while moving with smooth locomotion.
+				headRenderEnt->suppressSurfaceInViewID = entityNumber + 1;
+				headRenderEnt->allowSurfaceInViewID = 0;
 			}
 		}
 	}
